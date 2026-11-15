@@ -150,10 +150,332 @@ applyRoute();
   }
   document.addEventListener('click',function(ev){
     if(ev.button!==0)return;
-    if(ev.target.closest('a,button,input,textarea,select,label,summary,img,svg,audio,video,iframe,dialog,[role=button],[data-play],.extras,.intro-art'))return;
+    if(ev.target.closest('a,button,input,textarea,select,label,summary,img,svg,audio,video,iframe,dialog,[role=button],[data-play],.extras,.intro-art,.hx-stage,.hx-roster'))return;
     if(String(window.getSelection?window.getSelection():''))return;
     if(onText(ev.clientX,ev.clientY))return;
     add(ev.clientX,ev.clientY+window.scrollY);
     try{pluck(ev.clientX)}catch(err){}
   });
+})();
+
+/* ============================================================
+   LAYERED HERO · IRIS · LIVING ROSTER  (added 2026-11-15)
+   Ideas from the Kasane landing page, rebuilt for hanji and ink.
+   1. Hero in layers: painting · ruled lines · red sun · giant word ·
+      a living character. On scroll the word blows away as petals
+      and the sun swells.
+   2. Iris: the dark extras band opens out of a growing circle;
+      the roster opens out of a circle when the page loads.
+   3. Roster (the characters page, one screen, all 14 people): the first
+      person is alive from the start; each next one's ghost lands on the
+      portrait and comes to life (green-screen video packed as colour +
+      matte). Moves on every 8 s; arrows, swipe, arrow keys and the names
+      switch by hand; hover pauses. The old card grid is hidden under it.
+   Assets: /assets/living/<id>.webp (still, transparent)
+           /assets/living/<id>.mp4  (top half colour, bottom half matte)
+   ?still in the address shows stills only. Styles live in style.css.
+   ============================================================ */
+(function(){
+  if(window.__joseonHx)return;window.__joseonHx=true;
+  var app=document.getElementById('app');if(!app||typeof state==='undefined')return;
+  var RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var STILL=/[?&]still\b/.test(location.search);
+  var HERO_ID='talswe';
+  var ROSTER=[];/* every character, in story order; trilogy = the first one they appear in */
+  var T=function(en,ko){return state.lang==='ko'?ko:en};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var clamp=function(x,a,b){return x<a?a:x>b?b:x};
+
+  /* ---------- living character: stacked colour+matte video on WebGL ---------- */
+  var VS='attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+  var FS='precision mediump float;varying vec2 v;uniform sampler2D t;void main(){vec3 c=texture2D(t,vec2(v.x,v.y*.5)).rgb;float a=texture2D(t,vec2(v.x,.5+v.y*.5)).r;a=smoothstep(.06,.94,a);gl_FragColor=vec4(c*a,a);}';
+  var livings=[];
+  function makeLiving(id){
+    var wrap=document.createElement('div');wrap.className='hx-living';wrap.setAttribute('aria-hidden','true');
+    var img=new Image();img.className='hx-still';img.alt='';img.decoding='async';img.src='/assets/living/'+id+'.webp';
+    img.onerror=function(){img.onerror=null;img.src='/assets/'+id+'.webp';wrap.classList.add('no-cut')};
+    wrap.appendChild(img);
+    var L={el:wrap,id:id,want:false,play:function(){},pause:function(){},release:function(){}};
+    livings.push(L);
+    if(RM||STILL)return L;
+    /* WebGL is set up on first play and released again (release) so only a
+       couple of contexts exist at once — browsers cap them at about 16. */
+    var cv=null,gl=null,tex=null,vid=null,loaded=false,raf=0,vis=false,dead=false;
+    function init(){
+      if(gl||dead)return !!gl;
+      cv=document.createElement('canvas');cv.className='hx-cv';
+      try{gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false})}catch(e){}
+      if(!gl){dead=true;return false}
+      var sh=function(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s};
+      var pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+      if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){gl=null;dead=true;return false}
+      gl.useProgram(pr);
+      var buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+      var loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+      tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.clearColor(0,0,0,0);
+      wrap.appendChild(cv);
+      if(!vid){
+        vid=document.createElement('video');vid.muted=true;vid.defaultMuted=true;vid.loop=true;vid.playsInline=true;
+        vid.setAttribute('playsinline','');vid.setAttribute('muted','');vid.preload='none';
+        vid.addEventListener('playing',kick);
+        vid.addEventListener('error',function(){wrap.classList.add('no-video')});
+      }
+      return true;
+    }
+    function draw(){
+      if(!gl||vid.readyState<2)return;
+      if(cv.width!==vid.videoWidth||cv.height!==vid.videoHeight/2){cv.width=vid.videoWidth;cv.height=vid.videoHeight/2;gl.viewport(0,0,cv.width,cv.height)}
+      gl.bindTexture(gl.TEXTURE_2D,tex);
+      try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,vid)}catch(e){return}
+      gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      if(!wrap.classList.contains('live'))wrap.classList.add('live');
+    }
+    function loop(){draw();if(gl&&L.want&&vis&&!vid.paused){raf=vid.requestVideoFrameCallback?vid.requestVideoFrameCallback(loop):requestAnimationFrame(loop)}else raf=0}
+    function kick(){if(!raf&&L.want&&vis&&vid&&!vid.paused)loop()}
+    function sync(){
+      if(L.want&&vis){if(!init())return;if(!loaded){loaded=true;vid.src='/assets/living/'+id+'.mp4';vid.load()}var p=vid.play();if(p&&p.catch)p.catch(function(){})}
+      else if(vid&&!vid.paused)vid.pause();
+    }
+    if('IntersectionObserver' in window)new IntersectionObserver(function(es){vis=es[0].isIntersecting;sync()},{rootMargin:'200px'}).observe(wrap);else vis=true;
+    L.play=function(){L.want=true;sync()};L.pause=function(){L.want=false;sync()};
+    L.release=function(){
+      L.want=false;sync();wrap.classList.remove('live');
+      if(gl){var ext=gl.getExtension('WEBGL_lose_context');if(ext)ext.loseContext();gl=null}
+      if(cv){cv.remove();cv=null}
+    };
+    return L;
+  }
+
+
+  /* ---------- the hero stage (built once, re-attached after every render) ---------- */
+  var stage=document.createElement('div');stage.className='hx-stage';stage.setAttribute('aria-hidden','true');
+  stage.innerHTML='<div class="hx-bg"></div><div class="hx-rules"></div><div class="hx-sun"></div><div class="hx-word"></div><canvas class="hx-petals"></canvas><div class="hx-char"></div><div class="hx-fade"></div>';
+  var heroLiving=makeLiving(HERO_ID);stage.querySelector('.hx-char').appendChild(heroLiving.el);
+  var wordEl=stage.querySelector('.hx-word'),sunEl=stage.querySelector('.hx-sun'),pcv=stage.querySelector('.hx-petals'),pctx=pcv.getContext('2d');
+
+  /* ---------- petals: the word, sampled into ~1000 pieces ---------- */
+  var PAL=[[180,40,31],[201,74,72],[226,140,140],[150,30,26],[236,190,186]];
+  var pts=[],pkey='',fontReady=false,lastQ=-1,flutter=0,dpr=1,sw=0,shh=0,wordBox=null;
+  function rnd(seed){var x=Math.sin(seed*127.1)*43758.5453;return x-Math.floor(x)}
+  function sample(){
+    var r=wordEl.getBoundingClientRect(),s=stage.getBoundingClientRect();
+    if(!r.width||!s.width)return;
+    dpr=Math.min(window.devicePixelRatio||1,2);sw=s.width;shh=s.height;
+    pcv.width=Math.round(sw*dpr);pcv.height=Math.round(shh*dpr);
+    var cs=getComputedStyle(wordEl),fs=parseFloat(cs.fontSize),text=wordEl.textContent;
+    var key=text+'|'+Math.round(fs)+'|'+Math.round(sw)+'|'+Math.round(shh)+'|'+fontReady;
+    wordBox={x:r.left-s.left,y:r.top-s.top,w:r.width,h:r.height,fs:fs,font:cs.fontWeight+' '+fs+'px '+cs.fontFamily,text:text,ls:parseFloat(cs.letterSpacing)||0};
+    if(key===pkey)return;pkey=key;
+    var off=document.createElement('canvas'),W=Math.ceil(r.width),H=Math.ceil(r.height);off.width=W;off.height=H;
+    var o=off.getContext('2d');paintWord(o,0,0,W,H);
+    var data=o.getImageData(0,0,W,H).data,area=0,i;
+    for(i=3;i<data.length;i+=16)if(data[i]>128)area++;
+    area*=4;
+    var target=innerWidth<700?520:1100,step=Math.max(3,Math.sqrt(area/target));
+    pts=[];var n=0;
+    for(var y=step/2;y<H;y+=step)for(var x=step/2;x<W;x+=step){
+      var jx=x+(rnd(n+.3)-.5)*step*.6,jy=y+(rnd(n+.7)-.5)*step*.6;n++;
+      var ix=clamp(jx|0,0,W-1),iy=clamp(jy|0,0,H-1);
+      if(data[(iy*W+ix)*4+3]<128)continue;
+      var k=pts.length,nx=jx/W;
+      pts.push({x:wordBox.x+jx,y:wordBox.y+jy,s:step*(.62+rnd(k+1.1)*.5),
+        d:nx*.42+rnd(k+2.2)*.16,
+        vx:(.55+rnd(k+3.3)*.9),vy:-(.15+rnd(k+4.4)*.75),
+        sw:(rnd(k+5.5)-.5)*2,ph:rnd(k+6.6)*6.283,spin:(rnd(k+7.7)-.5)*14,fl:2+rnd(k+8.8)*3,
+        c:PAL[(rnd(k+9.9)*PAL.length)|0]});
+    }
+    lastQ=-1;drawPetals(true);
+  }
+  function paintWord(c,x,y,w,h){
+    c.font=wordBox.font;c.fillStyle='rgb(28,30,33)';c.textAlign='center';c.textBaseline='middle';
+    try{c.letterSpacing=wordBox.ls+'px'}catch(e){}
+    var m=c.measureText(wordBox.text),asc=m.actualBoundingBoxAscent||wordBox.fs*.4,desc=m.actualBoundingBoxDescent||wordBox.fs*.4;
+    c.fillText(wordBox.text,x+w/2,y+h/2+(asc-desc)/2);
+  }
+  function heroQ(){var intro=stage.parentNode;if(!intro)return 0;var r=intro.getBoundingClientRect();return clamp((-r.top-8)/(r.height*.62),0,1)}
+  function drawPetals(force){
+    if(!wordBox||!stage.isConnected)return;
+    var q=RM?0:heroQ();
+    if(!force&&q===lastQ&&(q===0||q===1))return;
+    lastQ=q;
+    var c=pctx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,pcv.width,pcv.height);c.setTransform(dpr,0,0,dpr,0,0);
+    if(q<=0){paintWord(c,wordBox.x,wordBox.y,wordBox.w,wordBox.h);return}
+    var tm=performance.now()/1000,cross=clamp(q/.05,0,1);
+    if(cross<1){c.globalAlpha=1-cross;paintWord(c,wordBox.x,wordBox.y,wordBox.w,wordBox.h);c.globalAlpha=1}
+    for(var i=0;i<pts.length;i++){
+      var p=pts[i],tl=clamp((q-p.d*.85)/.5,0,1);
+      if(tl<=0&&cross<1)continue;
+      var e=tl*tl*(1.6-.6*tl),amp=p.s*6*tl;
+      var x=p.x+p.vx*sw*.75*e+Math.sin(tl*7+p.ph+tm*p.fl*.35)*amp*p.sw;
+      var y=p.y+p.vy*shh*.9*e+Math.cos(tl*5+p.ph+tm*.9)*amp*.5-tl*tl*shh*.08;
+      var a=tl<.7?1:1-(tl-.7)/.3;if(a<=0)continue;
+      var mix=clamp(tl*3.2,0,1),col=p.c;
+      var R=(28+(col[0]-28)*mix)|0,G=(30+(col[1]-30)*mix)|0,B=(33+(col[2]-33)*mix)|0;
+      var rot=p.ph+tl*p.spin+(tl>0?Math.sin(tm*p.fl+p.ph)*.6:0),flip=tl>0?Math.cos(tm*p.fl*.8+p.ph*2):1;
+      var sz=p.s*(1+tl*.9);
+      c.globalAlpha=a*(cross<1?cross:1);c.fillStyle='rgb('+R+','+G+','+B+')';
+      c.save();c.translate(x,y);c.rotate(rot);c.scale(1,.35+.65*Math.abs(flip));
+      c.beginPath();c.ellipse(0,0,sz*.62,sz*.42,0,0,6.2832);c.fill();c.restore();
+    }
+    c.globalAlpha=1;
+  }
+  function petalLoop(){
+    flutter=0;
+    var q=heroQ();if(q>0&&q<1&&stage.isConnected&&stage.parentNode.getBoundingClientRect().bottom>0){drawPetals(true);flutter=requestAnimationFrame(petalLoop)}
+  }
+
+  /* ---------- roster ---------- */
+  var roster=document.createElement('section');roster.className='hx-roster';roster.setAttribute('aria-labelledby','hx-roster-title');
+  var rosterLiving={};
+  function ensureRoster(){if(ROSTER.length||typeof PEOPLE==='undefined')return;PEOPLE.forEach(function(p){ROSTER.push({id:p.id,g:p.groups[0]})});ROSTER.forEach(function(r){rosterLiving[r.id]=makeLiving(r.id)})}
+  var rosterLang='',active=-2,lastLive=null,lastFilter='all',lastGrp=null;
+  /* a brush-stroke chevron with a vermilion seal dot at its point */
+  var BRUSH='<svg viewBox="0 0 60 120" aria-hidden="true" focusable="false"><path class="hx-stroke" d="M12 6c9 15 24 37 38 52 1.6 1.7 1.6 3.9 0 5.6C36 79 21 99 12 114c-1.6 2.6-5 1.7-4.4-1.3 2.9-15 13.5-35 25.4-48.4 1.5-1.7 1.5-4.2 0-5.9C21 44.9 10.5 25 7.6 8.3 7 5.2 10.4 3.4 12 6z"/><circle class="hx-seal" cx="52" cy="60.8" r="3.4"/></svg>';
+  function buildRoster(){
+    ensureRoster();rosterLang=state.lang;active=-2;lastGrp=null;started=false;inView=false;
+    var pos={},cnt={};ROSTER.forEach(function(r){cnt[r.g]=(cnt[r.g]||0)+1});var seen={};
+    var ppl=ROSTER.map(function(r){return{r:r,p:PEOPLE.find(function(x){return x.id===r.id}),k:(typeof KO_PEOPLE!=='undefined'&&KO_PEOPLE[r.id])||[]}});
+    roster.innerHTML='<div class="hx-pin"><div class="hx-ghosts" aria-hidden="true">'+ppl.map(function(o,i){var g=o.r.g,k=seen[g]=(seen[g]||0)+1;return '<img class="hx-ghost" data-i="'+i+'" data-g="'+g+'" style="left:'+(k/(cnt[g]+1)*100).toFixed(1)+'%;--d:'+((k-1)*.1).toFixed(1)+'s"  alt="" src="/assets/living/'+o.r.id+'.webp" onerror="this.remove()">'}).join('')+'</div>'+
+      '<header class="hx-head"><p class="eyebrow">'+T(ROSTER.length+' lives · three trilogies',ROSTER.length+'명 · 세 삼부작')+'</p><h2 id="hx-roster-title">'+T('They walk through fire, sea and iron.','불과 바다와 쇠를 지나는 사람들.')+'</h2><p class="hx-hint-m">'+T('Swipe or tap the arrows to meet all '+ROSTER.length+'.','밀거나 화살표를 눌러 '+ROSTER.length+'명을 모두 만나보세요.')+'</p></header>'+
+      '<div class="hx-cards">'+ppl.map(function(o,i){var tri=TRILOGIES[o.r.g],tr=o.p.tracks&&o.p.tracks[0],song=tr&&TRACKS.find(function(s){return s.id===tr});
+        return '<article class="hx-card" data-i="'+i+'" style="--acc:'+tri.color+'"><div class="hx-portrait"><div class="hx-disc"></div><div class="hx-slot"></div>'+
+        '<button type="button" class="hx-arrow hx-prev" aria-label="'+T('Previous person','이전 인물')+'">'+BRUSH+'</button>'+
+        '<button type="button" class="hx-arrow hx-next" aria-label="'+T('Next person','다음 인물')+'">'+BRUSH+'</button></div>'+
+        '<div class="hx-text"><p class="hx-tri"><span>'+String(i+1).padStart(2,'0')+'</span>'+esc(T(tri.name,tri.ko))+'</p>'+
+        '<h3 class="hx-name">'+esc(T(o.p.name,o.p.ko))+'</h3><p class="hx-alt" lang="'+T('ko','en')+'">'+esc(T(o.p.ko,o.p.name))+'</p>'+
+        '<p class="hx-role">'+esc(T(o.p.role,o.k[0]))+'</p><p class="hx-intro">'+esc(T(o.p.intro,o.k[1]))+'</p>'+
+        '<div class="actions">'+(song?'<button class="primary-button" data-play="'+song.id+'">'+T('Hear “'+esc(song.title)+'”','「'+esc(song.ko)+'」 듣기')+'</button>':'')+
+        '<a class="outline-button" role="button" data-character="'+o.r.id+'" href="'+T('/en/','/')+'characters/'+o.r.id+'.html">'+T('Their story','인물 보기')+'</a></div></div></article>'}).join('')+'</div>'+
+      '<ol class="hx-dots">'+ppl.map(function(o,i){var first=!i||ppl[i-1].r.g!==o.r.g;return '<li'+(first?' class="hx-dots-g" data-tri="'+esc(T(TRILOGIES[o.r.g].name.replace('The ',''),TRILOGIES[o.r.g].ko))+'"':'')+' style="--acc:'+TRILOGIES[o.r.g].color+'"><button type="button" data-i="'+i+'" aria-pressed="false">'+esc(T(o.p.name,o.p.ko))+'</button></li>'}).join('')+'</ol>'+
+      '<div class="hx-nav"><span class="hx-count" aria-live="polite"></span><span class="hx-next-label">'+T('Next','다음')+' · <b class="hx-next-name"></b></span>'+
+      '<p class="hx-hint">'+T('Use the arrows beside the figure, or a name below, to meet all '+ROSTER.length+'.','인물 양옆의 화살표나 아래 이름을 눌러 '+ROSTER.length+'명을 모두 만나보세요.')+'</p></div></div>';
+    ROSTER.forEach(function(r,i){roster.querySelector('.hx-card[data-i="'+i+'"] .hx-slot').appendChild(rosterLiving[r.id].el)});
+  }
+  function setActive(i,instant){
+    if(i===active)return;active=i;updateNav();
+    var cards=roster.querySelectorAll('.hx-card'),ghosts=roster.querySelectorAll('.hx-ghost'),dots=roster.querySelectorAll('.hx-dots button');
+    cards.forEach(function(c,k){c.classList.toggle('on',k===i);if(k!==i)c.classList.remove('alive')});
+    dots.forEach(function(d,k){d.setAttribute('aria-pressed',String(k===i))});
+    var prev=lastLive;lastLive=i>=0?ROSTER[i].id:null;
+    if(prev&&prev!==lastLive){rosterLiving[prev].pause();setTimeout(function(){if(lastLive!==prev)rosterLiving[prev].release()},900)}
+    var grp=i>=0?ROSTER[i].g:(ROSTER[0]&&ROSTER[0].g),wait=(grp!==lastGrp&&lastGrp)?1350:0;lastGrp=grp;
+    ghosts.forEach(function(g){g.classList.remove('landing','gone');g.style.transform='';g.classList.toggle('in',g.dataset.g===grp)});
+    var dl=roster.querySelector('.hx-dots button[aria-pressed=true]');if(dl&&dl.scrollIntoView&&roster.querySelector('.hx-dots').scrollWidth>roster.querySelector('.hx-dots').clientWidth)dl.parentNode.parentNode.scrollTo({left:dl.parentNode.offsetLeft-40,behavior:RM?'auto':'smooth'});
+    roster.classList.toggle('has-active',i>=0);
+    if(i<0)return;
+    var card=cards[i],g=roster.querySelector('.hx-ghost[data-i="'+i+'"]'),slot=card.querySelector('.hx-slot');
+    rosterLiving[ROSTER[i].id].play();
+    if(!g||RM||instant){card.classList.add('alive');if(g)g.classList.add('gone');return}
+    setTimeout(function(){if(active===i)requestAnimationFrame(land)},wait);
+    function land(){
+      var a=g.getBoundingClientRect(),b=slot.getBoundingClientRect();
+      if(!a.width||!b.width){card.classList.add('alive');return}
+      var k=b.height/a.height,dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height/2);
+      g.classList.add('landing');g.style.transform='translate('+dx+'px,'+dy+'px) scale('+k+')';
+      setTimeout(function(){if(active!==i)return;card.classList.add('alive');g.classList.add('gone')},620);
+    }
+  }
+  /* one screen: the first person is there from the start. The roster moves on by
+     itself every 8 s (hover or focus pauses it); the visitor can also use the
+     arrows, a swipe, the arrow keys or the names below */
+  var timer=0,started=false,inView=false,paused=false,STEP=8000;
+  function stopTimer(){clearTimeout(timer);timer=0}
+  function queue(ms){stopTimer();if(!RM&&inView&&!paused)timer=setTimeout(function(){setActive((active+1)%ROSTER.length);queue(STEP)},ms||STEP)}
+  function go(d){var n=ROSTER.length;started=true;roster.classList.add('risen');setActive(((active<0?0:active)+d+n)%n);queue(STEP*1.5)}
+  function updateNav(){
+    var n=ROSTER.length,i=Math.max(0,active),c=roster.querySelector('.hx-count'),nx=roster.querySelector('.hx-next-name');
+    if(c)c.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b> / '+n;
+    if(nx){var p=PEOPLE.find(function(x){return x.id===ROSTER[(i+1)%n].id});nx.textContent=T(p.name,p.ko)}
+  }
+  function rosterUpdate(vh){
+    if(!roster.isConnected){stopTimer();return}
+    if(RM){if(active!==99){active=99;roster.classList.add('risen');roster.querySelectorAll('.hx-card').forEach(function(c){c.classList.add('on','alive')})}return}
+    var r=roster.getBoundingClientRect(),v=r.top<vh*.65&&r.bottom>vh*.35;
+    if(v===inView)return;inView=v;
+    if(!v){stopTimer();if(lastLive)rosterLiving[lastLive].pause();return}
+    if(!started){started=true;roster.classList.add('risen');setActive(0,true)}
+    else if(active>=0)rosterLiving[ROSTER[active].id].play();
+    queue(STEP);
+  }
+  roster.addEventListener('click',function(ev){
+    if(ev.target.closest('.hx-prev'))return go(-1);
+    if(ev.target.closest('.hx-next'))return go(1);
+    var b=ev.target.closest('.hx-dots button');if(!b)return;started=true;roster.classList.add('risen');setActive(Number(b.dataset.i));queue(STEP*1.5)});
+  roster.addEventListener('pointerenter',function(ev){if(ev.pointerType==='mouse'){paused=true;stopTimer()}});
+  roster.addEventListener('pointerleave',function(ev){if(ev.pointerType==='mouse'){paused=false;queue(STEP)}});
+  roster.addEventListener('focusin',function(){paused=true;stopTimer()});
+  roster.addEventListener('focusout',function(){paused=false;queue(STEP)});
+  document.addEventListener('keydown',function(ev){
+    if(!roster.isConnected||!inView||ev.altKey||ev.ctrlKey||ev.metaKey)return;
+    if(ev.target.closest&&ev.target.closest('input,textarea,select,[contenteditable],[role=tab],dialog'))return;
+    if(ev.key==='ArrowRight'){ev.preventDefault();go(1)}else if(ev.key==='ArrowLeft'){ev.preventDefault();go(-1)}});
+  var tx=0,ty=0;
+  roster.addEventListener('touchstart',function(ev){tx=ev.touches[0].clientX;ty=ev.touches[0].clientY},{passive:true});
+  roster.addEventListener('touchend',function(ev){var dx=ev.changedTouches[0].clientX-tx,dy=ev.changedTouches[0].clientY-ty;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)go(dx<0?1:-1)},{passive:true});
+
+  /* ---------- iris ---------- */
+  function iris(el,cx,cy,vw,vh){
+    var r=el.getBoundingClientRect();
+    if(RM||r.top<=vh*.12||r.top>=vh||r.bottom<=0){if(el.style.clipPath)el.style.clipPath='';return}
+    var p=clamp((vh-r.top)/(vh*.78),0,1),e=p*p*(3-2*p);
+    if(p>=1){if(el.style.clipPath)el.style.clipPath='';return}
+    var x0=-r.left,x1=vw-r.left,y0=Math.max(0,-r.top),y1=vh-r.top;
+    var R=Math.max(Math.hypot(cx-x0,cy-y0),Math.hypot(cx-x1,cy-y0),Math.hypot(cx-x0,cy-y1),Math.hypot(cx-x1,cy-y1));
+    el.style.clipPath='circle('+(R*e).toFixed(1)+'px at '+cx.toFixed(1)+'px '+cy.toFixed(1)+'px)';
+  }
+
+  /* ---------- per-frame update ---------- */
+  var ticking=false;
+  function update(){
+    ticking=false;
+    var vw=document.documentElement.clientWidth,vh=innerHeight;
+    var intro=stage.parentNode,q=0;
+    if(stage.isConnected&&intro){
+      var ir=intro.getBoundingClientRect();q=RM?0:clamp(-ir.top/ir.height,0,1);
+      stage.style.setProperty('--hq',q.toFixed(4));
+      document.documentElement.classList.toggle('hx-scrolled',scrollY>40);
+      if(ir.bottom>0)heroLiving.play();else heroLiving.pause();
+      drawPetals(false);
+      if(!flutter&&!RM)flutter=requestAnimationFrame(petalLoop);
+    }
+    rosterUpdate(vh);
+    document.querySelectorAll('#app .extras').forEach(function(x){var r=x.getBoundingClientRect();iris(x,vw/2-r.left,0,vw,vh)});
+  }
+  function onScroll(){if(!ticking){ticking=true;requestAnimationFrame(update)}}
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',function(){pkey='';if(stage.isConnected)sample();onScroll()});
+
+  /* ---------- scroll cue under the hero ---------- */
+  var cue=document.createElement('button');cue.className='hx-cue';cue.type='button';
+  cue.innerHTML='<span class="hx-cue-label"></span><span class="hx-cue-line" aria-hidden="true"></span>';
+  cue.addEventListener('click',function(){var ex=app.querySelector('#explorer');if(ex)ex.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})});
+
+  /* ---------- mount after every render ---------- */
+  function mount(){
+    var intro=app.querySelector('.intro'),ex=app.querySelector('#explorer');
+    if(intro){
+      intro.classList.add('hx');
+      if(stage.parentNode!==intro)intro.insertBefore(stage,intro.firstChild);
+      if(cue.parentNode!==intro)intro.appendChild(cue);
+      cue.querySelector('.hx-cue-label').textContent=T('Scroll','아래로');cue.setAttribute('aria-label',T('Scroll to the albums','앨범으로 내려가기'));
+      var w=T('JOSEON','조선');if(wordEl.textContent!==w){wordEl.textContent=w;pkey=''}
+      wordEl.setAttribute('lang',T('en','ko'));
+      sample();
+    }else heroLiving.pause();
+    if(state.view==='characters'&&ex){
+      if(rosterLang!==state.lang){var was=active;buildRoster();if(was>=0){started=true;roster.classList.add('risen');setActive(was,true)}}
+      var fresh=!roster.isConnected;
+      if(roster.nextElementSibling!==ex)ex.before(roster);
+      if(fresh){inView=false;if(scrollY>0)scrollTo({top:0,behavior:'instant'})}
+      if(state.filter!==lastFilter){lastFilter=state.filter;if(state.filter!=='all'&&started){var fi=ROSTER.findIndex(function(r){return r.g===state.filter});if(fi>=0){setActive(fi);queue(STEP*1.5)}}}
+    }else{stopTimer();inView=false;if(lastLive)rosterLiving[lastLive].pause()}
+    onScroll();
+  }
+  new MutationObserver(mount).observe(app,{childList:true});
+  mount();
+  var fl=document.fonts&&document.fonts.load?document.fonts.load('400 100px "Song Myung"'):null;
+  (fl||Promise.resolve()).then(function(){return document.fonts?document.fonts.ready:null}).then(function(){fontReady=true;pkey='';if(stage.isConnected)sample()});
 })();

@@ -14,6 +14,7 @@ python
 *.mp3
 *.wav
 *.mp4
+!assets/living/*.mp4
 *.mov
 tracklist*.txt
 lyrics.txt
