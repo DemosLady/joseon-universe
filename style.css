@@ -162,7 +162,8 @@ html[lang=en] .intro-copy>.actions{margin-top:30px}
 /* three albums outside the nine chapters */
 .extras{border-top:1px solid var(--ink);padding:32px 0 8px;margin-top:40px}
 .extras-heading h3{font-size:1.8rem;margin-top:4px}
-.extras-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:40px 32px;margin-top:28px}
+.extras-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:40px 28px;margin-top:28px}
+.extra-date{display:block;width:fit-content;margin:6px 0 2px;padding:1px 7px;border:1px solid currentColor;color:var(--accent,#8c2f2a);font-weight:600;font-size:.8rem;white-space:nowrap}
 .extra-card img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;outline:1px solid var(--line)}
 .extra-card .eyebrow{margin-top:16px;font-size:.9rem}
 .extra-card h4{font-size:1.5rem;margin:4px 0 10px}
@@ -408,7 +409,7 @@ dialog::backdrop{background:rgba(28,30,33,.82)}
   .header-end .byline{display:none}
   .album-card{grid-template-columns:260px 1fr;gap:36px}
   .character-grid{grid-template-columns:repeat(3,1fr)}
-  .extras-grid{gap:28px 20px}
+  .extras-grid{gap:28px 20px;grid-template-columns:repeat(2,1fr)}
   .section-heading{align-items:flex-start}
   .section-heading>p{max-width:280px}
   .map-layout{gap:24px}
