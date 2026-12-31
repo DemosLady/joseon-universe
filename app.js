@@ -157,7 +157,6 @@ applyRoute();
     if(String(window.getSelection?window.getSelection():''))return;
     if(onText(ev.clientX,ev.clientY))return;
     add(ev.clientX,ev.clientY+window.scrollY);
-    try{pluck(ev.clientX)}catch(err){}
   });
 })();
 

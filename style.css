@@ -761,3 +761,5 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @keyframes hxNudge{0%,100%{transform:translate(0,0)}50%{transform:translate(6px,-5px)}}
 @media (prefers-reduced-motion:reduce){.hx-out-disc,.hx-out-ring,.hx-out-arrow{animation:none}}
 @media (max-width:760px){.hx-out{left:19%;top:86%;width:92px}.hx-out-ring text{font-size:15px}.hx-out-hint{left:-8%;top:-74%;font-size:.64rem;transform:rotate(-3deg)}.hx-out-arrow{left:18%;top:-50%;width:52%;height:44%;rotate:100deg}}
+
+.intro.hx .intro-copy{pointer-events:none}.intro.hx .intro-copy a,.intro.hx .intro-copy button,.intro.hx .intro-copy p,.intro.hx .intro-copy h1{pointer-events:auto}
