@@ -742,3 +742,22 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
 .extra-series{margin:18px 0 8px;font-size:.92rem;opacity:.85}
 .extra-card .small-button+.small-button{margin-left:0}
+
+/* HANYANG release record on the hero sun (added 2026-12-31) */
+.hx-out{position:absolute;left:58.5%;top:30%;transform:translate(-50%,-50%);z-index:5;pointer-events:auto;width:clamp(130px,11.8vw,170px);aspect-ratio:1;text-decoration:none;color:#f6ecd9}
+.hx-out-disc{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#151311 0 2px,#1f1c19 2px 4px);box-shadow:0 14px 34px rgba(40,8,4,.45);animation:hxSpin 9s linear infinite}
+.hx-out-disc img{position:absolute;left:50%;top:50%;width:44%;height:44%;transform:translate(-50%,-50%);border-radius:50%;object-fit:cover;border:2px solid #f6ecd9}
+.hx-out-play{position:absolute;left:50%;top:50%;width:44%;height:44%;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;background:rgba(20,10,8,.38);transition:background .2s,transform .2s}
+.hx-out-play svg{width:42%;height:42%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.hx-out:hover .hx-out-play,.hx-out:focus-visible .hx-out-play{background:rgba(29,185,84,.6);transform:translate(-50%,-50%) scale(1.08)}
+.hx-out:hover .hx-out-disc{animation-duration:4s}
+.hx-out:focus-visible{outline:2px solid #f6ecd9;outline-offset:26px;border-radius:50%}
+.hx-out-ring{position:absolute;inset:-13%;width:126%;height:126%;overflow:visible;animation:hxSpin 18s linear infinite reverse}
+.hx-out-ring text{font:600 12.5px var(--sans,sans-serif);letter-spacing:.34em;fill:#f6ecd9}
+.hx-out-hint{position:absolute;left:-76%;top:133%;font:600 .74rem var(--sans,sans-serif);letter-spacing:.14em;color:#f6ecd9;transform:rotate(-4deg);white-space:nowrap}
+.hx-out-arrow{position:absolute;left:-54%;top:56%;width:94%;height:76%;overflow:visible;pointer-events:none;animation:hxNudge 1.6s ease-in-out infinite}
+.hx-out-arrow path{fill:none;stroke:#f6ecd9;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;filter:url(#hxInk)}
+@keyframes hxSpin{to{transform:rotate(360deg)}}
+@keyframes hxNudge{0%,100%{transform:translate(0,0)}50%{transform:translate(6px,-5px)}}
+@media (prefers-reduced-motion:reduce){.hx-out-disc,.hx-out-ring,.hx-out-arrow{animation:none}}
+@media (max-width:760px){.hx-out{left:19%;top:86%;width:92px}.hx-out-ring text{font-size:15px}.hx-out-hint{left:-8%;top:-74%;font-size:.64rem;transform:rotate(-3deg)}.hx-out-arrow{left:18%;top:-50%;width:52%;height:44%;rotate:100deg}}
