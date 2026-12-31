@@ -153,7 +153,7 @@ applyRoute();
   }
   document.addEventListener('click',function(ev){
     if(ev.button!==0)return;
-    if(ev.target.closest('a,button,input,textarea,select,label,summary,img,svg,audio,video,iframe,dialog,[role=button],[data-play],.extras,.intro-art,.hx-stage,.hx-roster'))return;
+    if(ev.target.closest('a,button,input,textarea,select,label,summary,img,svg,audio,video,iframe,dialog,[role=button],[data-play],.extras,.intro-art,.hx-stage,.hx-roster,.np'))return;
     if(String(window.getSelection?window.getSelection():''))return;
     if(onText(ev.clientX,ev.clientY))return;
     add(ev.clientX,ev.clientY+window.scrollY);
@@ -254,7 +254,7 @@ applyRoute();
 
   /* ---------- the hero stage (built once, re-attached after every render) ---------- */
   var stage=document.createElement('div');stage.className='hx-stage';
-  stage.innerHTML='<div class="hx-bg" aria-hidden="true"></div><div class="hx-rules" aria-hidden="true"></div><div class="hx-sun" aria-hidden="true"></div><div class="hx-word" aria-hidden="true"></div><canvas class="hx-petals" aria-hidden="true"></canvas><div class="hx-char" aria-hidden="true"></div><div class="hx-fade" aria-hidden="true"></div>'
+  stage.innerHTML='<div class="hx-bg" aria-hidden="true"></div><div class="hx-rules" aria-hidden="true"></div><div class="hx-sun" aria-hidden="true"></div><div class="hx-fog" aria-hidden="true"><i></i><i></i></div><div class="hx-word" aria-hidden="true"></div><canvas class="hx-petals" aria-hidden="true"></canvas><div class="hx-char" aria-hidden="true"></div><div class="hx-fade" aria-hidden="true"></div>'
    +'<a class="hx-out" href="'+HANYANG_SPOTIFY+'" target="_blank" rel="noopener" aria-label="HANYANG — listen on Spotify · 한양 스포티파이에서 듣기">'
    +'<span class="hx-out-disc"><img src="/assets/album-hanyang.webp" alt="" width="200" height="200"><span class="hx-out-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></span>'
    +'<svg class="hx-out-ring" viewBox="0 0 214 214" aria-hidden="true"><defs><path id="hxOutC" d="M107,107 m-96,0 a96,96 0 1,1 192,0 a96,96 0 1,1 -192,0"/></defs><text><textPath href="#hxOutC">HANYANG · IS OUT · 한양 · 지금 듣기 ·</textPath></text></svg>'
@@ -486,3 +486,127 @@ applyRoute();
   var fl=document.fonts&&document.fonts.load?document.fonts.load('400 100px "Song Myung"'):null;
   (fl||Promise.resolve()).then(function(){return document.fonts?document.fonts.ready:null}).then(function(){fontReady=true;pkey='';if(stage.isConnected)sample()});
 })();
+
+/* ============================================================
+   NOW PLAYING DOCK · HERO REVEAL  (added 2026-12-31)
+   The song keeps playing while the visitor moves around the site:
+   the dock lives outside #app, so page changes never remove it.
+   ============================================================ */
+(function(){
+  if(window.__npDock)return;window.__npDock=true;
+  // gentle entrance of the hero text, only on the first page load
+  if(document.documentElement){document.documentElement.classList.add('hx-reveal');setTimeout(function(){document.documentElement.classList.remove('hx-reveal')},3200)}
+
+  var dock=null,cur=null;
+  function familyOf(id){
+    if(/^ch[1-9]-/.test(id))return 'story';
+    for(var k in SIDE_ALBUMS){if(id.indexOf(SIDE_ALBUMS[k].prefix)===0)return k}
+    return id.split('-')[0];
+  }
+  function coverOf(id){
+    var m=/^ch([1-9])-/.exec(id);if(m)return '/assets/album-ch'+m[1]+'.webp';
+    for(var k in SIDE_ALBUMS){if(id.indexOf(SIDE_ALBUMS[k].prefix)===0)return '/assets/album-'+k+'.webp'}
+    return '';
+  }
+  function accentOf(id){
+    var m=/^ch([1-9])-/.exec(id);if(m){var a=ALBUMS.find(function(x){return x.id===+m[1]});if(a&&TRILOGIES[a.trilogy])return TRILOGIES[a.trilogy].color}
+    return '#a33229';
+  }
+  function albumLabel(id){
+    var m=/^ch([1-9])-/.exec(id);if(m){var a=ALBUMS.find(function(x){return x.id===+m[1]});return a?t(a.title,a.ko):''}
+    for(var k in SIDE_ALBUMS){var S=SIDE_ALBUMS[k];if(id.indexOf(S.prefix)===0)return t(S.short.en,S.short.ko)}
+    return '';
+  }
+  function embedOf(s){
+    var embed=s.embed||'';
+    if(!embed&&s.listen){try{var u=new URL(s.listen),v=u.searchParams.get('v');if(v&&/^[-\w]{11}$/.test(v)){var list=u.searchParams.get('list');embed='https://www.youtube-nocookie.com/embed/'+v+(list?'?list='+encodeURIComponent(list):'')}}catch(e){}}
+    if(!/^https:\/\/(www\.)?(youtube(-nocookie)?\.com|w\.soundcloud\.com)\//.test(embed))return '';
+    if(embed.indexOf('soundcloud')>-1)return embed.replace('auto_play=false','auto_play=true')+(embed.indexOf('auto_play')<0?'&auto_play=true':'');
+    return embed+(embed.indexOf('?')>-1?'&':'?')+'autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+  }
+  function nextOf(id){
+    var fam=familyOf(id),i=TRACKS.findIndex(function(x){return x.id===id});
+    for(var j=i+1;j<TRACKS.length;j++){if(familyOf(TRACKS[j].id)===fam)return TRACKS[j];if(fam!=='story')break}
+    return null;
+  }
+  /* follow the song inside the player: YouTube and SoundCloud both report what is playing
+     through window messages, which keeps the title and the progress line honest */
+  var ytIds=null,pingT=null,frame=null,isSC=false;
+  function setP(p){if(dock)dock.style.setProperty('--np-p',Math.max(0,Math.min(1,p||0)))}
+  function ytMap(){if(ytIds)return ytIds;ytIds={};TRACKS.forEach(function(x){try{var v=new URL(x.listen).searchParams.get('v');if(v&&!ytIds[v])ytIds[v]=x.id}catch(e){}});return ytIds}
+  function follow(id){if(id&&id!==cur){cur=id;var c=coverOf(id),img=dock.querySelector('.np-cover');img.hidden=!c;if(c)img.src=c;dock.style.setProperty('--np-acc',accentOf(id));label()}}
+  function hook(fr,sc){
+    frame=fr;isSC=sc;clearInterval(pingT);if(!fr)return;var n=0;
+    if(sc){fr.addEventListener('load',function(){});return}
+    pingT=setInterval(function(){n++;if(n>24||!frame||!frame.contentWindow){clearInterval(pingT);return}
+      try{frame.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}catch(e){}},500);
+  }
+  function scSend(m,v){try{frame.contentWindow.postMessage(JSON.stringify(v===undefined?{method:m}:{method:m,value:v}),'*')}catch(e){}}
+  function scMatch(title){
+    if(!title||!cur)return;var fam=familyOf(cur),best=null;
+    TRACKS.forEach(function(x){if(familyOf(x.id)!==fam)return;var a=String(title).toLowerCase();if((x.title&&a.indexOf(x.title.toLowerCase())>-1)||(x.ko&&a.indexOf(x.ko)>-1)){if(!best||x.title.length>best.title.length)best=x}});
+    if(best)follow(best.id);
+  }
+  window.addEventListener('message',function(ev){
+    if(!frame||ev.source!==frame.contentWindow)return;var d=ev.data;
+    if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return}}
+    if(!d||typeof d!=='object')return;
+    if(isSC){
+      if(d.method==='ready'){['playProgress','play','finish'].forEach(function(k){scSend('addEventListener',k)});scSend('getCurrentSound')}
+      else if(d.method==='playProgress'&&d.value)setP(d.value.relativePosition);
+      else if(d.method==='play')scSend('getCurrentSound');
+      else if(d.method==='getCurrentSound'&&d.value)scMatch(d.value.title);
+      return;
+    }
+    if(d.event==='onReady'||d.event==='initialDelivery')clearInterval(pingT);
+    var info=d.info;if(!info)return;
+    if(info.videoData&&info.videoData.video_id){var id=ytMap()[info.videoData.video_id];if(id)follow(id)}
+    if(typeof info.currentTime==='number'&&typeof info.duration==='number'&&info.duration>0)setP(info.currentTime/info.duration);
+  });
+  function build(){
+    dock=document.createElement('div');dock.className='np';dock.setAttribute('role','region');
+    dock.innerHTML='<span class="np-line" aria-hidden="true"><b></b></span><div class="np-media"></div>'
+      +'<div class="np-info"><img class="np-cover" alt="" width="44" height="44"><div class="np-text"><span class="np-album"></span><strong class="np-title"></strong><span class="np-sub"></span></div></div>'
+      +'<div class="np-actions"><a class="np-btn np-lyrics"></a><button type="button" class="np-btn np-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l8.5 6L6 18zM16 6h2v12h-2z" fill="currentColor"/></svg></button><button type="button" class="np-btn np-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>';
+    document.body.appendChild(dock);
+    dock.querySelector('.np-next').addEventListener('click',function(){var n=cur&&nextOf(cur);if(n)play(n.id)});
+    dock.querySelector('.np-close').addEventListener('click',close);
+  }
+  function label(){
+    if(!dock||!cur)return;var s=TRACKS.find(function(x){return x.id===cur});if(!s)return;
+    dock.setAttribute('aria-label',t('Now playing','지금 재생 중'));
+    dock.querySelector('.np-album').textContent=albumLabel(cur);
+    dock.querySelector('.np-title').textContent=t(s.title,s.ko);
+    dock.querySelector('.np-sub').textContent=t(s.ko,s.title);
+    var l=dock.querySelector('.np-lyrics');l.textContent=t('Lyrics','가사');l.setAttribute('href',href('song',cur));
+    var n=nextOf(cur),nb=dock.querySelector('.np-next');
+    nb.hidden=!n||embedOf(n)===embedOf(s);nb.setAttribute('aria-label',t('Next song','다음 곡'));nb.title=t('Next song','다음 곡');
+    var c=dock.querySelector('.np-close');c.setAttribute('aria-label',t('Close the player','플레이어 닫기'));c.title=t('Close','닫기');
+  }
+  function play(id){
+    var s=TRACKS.find(function(x){return x.id===id});if(!s)return;
+    var src=embedOf(s);
+    if(!src){if(s.listen)window.open(s.listen,'_blank','noopener');return}
+    if(!dock)build();
+    var sameSrc=cur&&embedOf(TRACKS.find(function(x){return x.id===cur})||{})===src;
+    cur=id;
+    var sc=src.indexOf('soundcloud')>-1;
+    dock.classList.toggle('np-sc',sc);
+    dock.style.setProperty('--np-acc',accentOf(id));
+    var img=dock.querySelector('.np-cover'),cv=coverOf(id);img.hidden=!cv;if(cv)img.src=cv;
+    if(!sameSrc){dock.querySelector('.np-media').innerHTML='<iframe src="'+e(src)+'" title="'+e(t(s.title,s.ko))+'" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>';hook(dock.querySelector('.np-media iframe'),sc);setP(0)}
+    label();
+    document.documentElement.classList.add('np-open');
+    requestAnimationFrame(function(){dock.classList.add('on')});
+  }
+  function close(){
+    if(!dock)return;dock.classList.remove('on');document.documentElement.classList.remove('np-open');
+    var d=dock;setTimeout(function(){if(!d.classList.contains('on'))d.querySelector('.np-media').innerHTML=''},350);cur=null;
+  }
+  // replace the old pop-up player
+  playTrack=function(id){closeDialog();play(id)};
+  // keep the dock's words in the chosen language
+  var app=document.getElementById('app');
+  if(app&&window.MutationObserver)new MutationObserver(function(){label()}).observe(app,{childList:true});
+})();
+
