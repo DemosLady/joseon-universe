@@ -739,3 +739,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   .hx-hint-m{display:block;font-family:var(--sans);font-size:.78rem;color:#8d8474;margin-top:6px}
 }
 @media(prefers-reduced-motion:reduce){.hx-nav,.hx-hint-m,.hx-arrow{display:none}}
+
+.extra-series{margin:18px 0 8px;font-size:.92rem;opacity:.85}
+.extra-card .small-button+.small-button{margin-left:0}
