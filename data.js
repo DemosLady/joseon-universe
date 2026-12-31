@@ -117,112 +117,112 @@ const TRACKS = [
     "title": "Road of Exile · The Scholar",
     "ko": "유배길",
     "page": "https://joseon-universe.com/en/songs/ch4-1.html",
-    "listen": "https://www.youtube.com/watch?v=Ce7peJdmi0E&list=OLAK5uy_kI-PsuI9Xs2Nb_6ll_0zegySXELkC7Lo0"
+    "listen": "https://www.youtube.com/watch?v=eLcay4yqVQA&list=OLAK5uy_kg2_b5du9RqwCusUtSoUXRx5tYbWX8leM"
   },
   {
     "id": "ch4-2",
     "title": "Black Sail · The Smuggler",
     "ko": "검은 돛",
     "page": "https://joseon-universe.com/en/songs/ch4-2.html",
-    "listen": "https://www.youtube.com/watch?v=7GizF-1JOSA&list=OLAK5uy_kI-PsuI9Xs2Nb_6ll_0zegySXELkC7Lo0"
+    "listen": "https://www.youtube.com/watch?v=m3cVy1Hhvbo&list=OLAK5uy_kg2_b5du9RqwCusUtSoUXRx5tYbWX8leM"
   },
   {
     "id": "ch4-3",
     "title": "Old Net · The Old Fisherman",
     "ko": "늙은 그물",
     "page": "https://joseon-universe.com/en/songs/ch4-3.html",
-    "listen": "https://www.youtube.com/watch?v=QAAHnS5OfyM&list=OLAK5uy_kI-PsuI9Xs2Nb_6ll_0zegySXELkC7Lo0"
+    "listen": "https://www.youtube.com/watch?v=U8shaI_FUzw&list=OLAK5uy_kg2_b5du9RqwCusUtSoUXRx5tYbWX8leM"
   },
   {
     "id": "ch4-4",
     "title": "Sumbisori · The Haenyeo",
     "ko": "숨비소리",
     "page": "https://joseon-universe.com/en/songs/ch4-4.html",
-    "listen": "https://www.youtube.com/watch?v=gAUL1Vz3Xjc&list=OLAK5uy_kI-PsuI9Xs2Nb_6ll_0zegySXELkC7Lo0"
+    "listen": "https://www.youtube.com/watch?v=uLCBSVsPigA&list=OLAK5uy_kg2_b5du9RqwCusUtSoUXRx5tYbWX8leM"
   },
   {
     "id": "ch5-1",
     "title": "The Storm",
     "ko": "폭풍",
     "page": "https://joseon-universe.com/en/songs/ch5-1.html",
-    "listen": "https://www.youtube.com/watch?v=SZI8c_YT8QU&list=OLAK5uy_nDTKZX8h0BfLqZju6WeqByfreU6tUuMt8"
+    "listen": "https://www.youtube.com/watch?v=wLz1VYMlJx0&list=OLAK5uy_mtR2JPS2ms_3aBVMXBdhhXC7Ba7ZQzIlc"
   },
   {
     "id": "ch5-2",
     "title": "The Sunken Ship",
     "ko": "가라앉은 배",
     "page": "https://joseon-universe.com/en/songs/ch5-2.html",
-    "listen": "https://www.youtube.com/watch?v=4LsXdlR9A7k&list=OLAK5uy_nDTKZX8h0BfLqZju6WeqByfreU6tUuMt8"
+    "listen": "https://www.youtube.com/watch?v=dq1eEq8d0w4&list=OLAK5uy_mtR2JPS2ms_3aBVMXBdhhXC7Ba7ZQzIlc"
   },
   {
     "id": "ch5-3",
     "title": "Salt Letter",
     "ko": "소금 편지",
     "page": "https://joseon-universe.com/en/songs/ch5-3.html",
-    "listen": "https://www.youtube.com/watch?v=olyQGex7Tg0&list=OLAK5uy_nDTKZX8h0BfLqZju6WeqByfreU6tUuMt8"
+    "listen": "https://www.youtube.com/watch?v=rcEjySDkSqs&list=OLAK5uy_mtR2JPS2ms_3aBVMXBdhhXC7Ba7ZQzIlc"
   },
   {
     "id": "ch5-4",
     "title": "Beneath the Water",
     "ko": "물 아래",
     "page": "https://joseon-universe.com/en/songs/ch5-4.html",
-    "listen": "https://www.youtube.com/watch?v=ILQR5eKrC5c&list=OLAK5uy_nDTKZX8h0BfLqZju6WeqByfreU6tUuMt8"
+    "listen": "https://www.youtube.com/watch?v=CXZGibhDANQ&list=OLAK5uy_mtR2JPS2ms_3aBVMXBdhhXC7Ba7ZQzIlc"
   },
   {
     "id": "ch6-1",
     "title": "Big Dipper",
     "ko": "북두칠성",
     "page": "https://joseon-universe.com/en/songs/ch6-1.html",
-    "listen": "https://www.youtube.com/watch?v=v012IvsJ-cM&list=OLAK5uy_mZAd_HXoTZM997C7QmGTQGUI__DNRHyp8"
+    "listen": "https://www.youtube.com/watch?v=bFWlruhQQXo&list=OLAK5uy_nfWd2wWk9KrSSIs4LqH40Nmx4zxskynac"
   },
   {
     "id": "ch6-2",
     "title": "The Woman Who Returned to the Water",
     "ko": "물로 돌아간 여자",
     "page": "https://joseon-universe.com/en/songs/ch6-2.html",
-    "listen": "https://www.youtube.com/watch?v=rFaetCl7FJc&list=OLAK5uy_mZAd_HXoTZM997C7QmGTQGUI__DNRHyp8"
+    "listen": "https://www.youtube.com/watch?v=z5ZPz7uQogM&list=OLAK5uy_nfWd2wWk9KrSSIs4LqH40Nmx4zxskynac"
   },
   {
     "id": "ch6-3",
     "title": "At the Temple Gate",
     "ko": "산문 앞에서",
     "page": "https://joseon-universe.com/en/songs/ch6-3.html",
-    "listen": "https://www.youtube.com/watch?v=btfertkmiBM&list=OLAK5uy_mZAd_HXoTZM997C7QmGTQGUI__DNRHyp8"
+    "listen": "https://www.youtube.com/watch?v=xk2yfdVM6jQ&list=OLAK5uy_nfWd2wWk9KrSSIs4LqH40Nmx4zxskynac"
   },
   {
     "id": "ch6-4",
     "title": "Ieodo",
     "ko": "이어도",
     "page": "https://joseon-universe.com/en/songs/ch6-4.html",
-    "listen": "https://www.youtube.com/watch?v=_7jJwnOT4gM&list=OLAK5uy_mZAd_HXoTZM997C7QmGTQGUI__DNRHyp8"
+    "listen": "https://www.youtube.com/watch?v=7H6CvFXP7ms&list=OLAK5uy_nfWd2wWk9KrSSIs4LqH40Nmx4zxskynac"
   },
   {
     "id": "ch7-1",
     "title": "Lowering the Sail",
     "ko": "돛을 내리다",
     "page": "https://joseon-universe.com/en/songs/ch7-1.html",
-    "listen": "https://www.youtube.com/watch?v=a97cRqo7C_U&list=OLAK5uy_k2dCivhSXRN7BwkoBLmyV_d2NxP3ukFuk"
+    "listen": "https://www.youtube.com/watch?v=8f6kryYytvA&list=OLAK5uy_lkJJXfwMRFiW2UwTRc100QylpE1CSSyPo"
   },
   {
     "id": "ch7-2",
     "title": "Gather",
     "ko": "모여라",
     "page": "https://joseon-universe.com/en/songs/ch7-2.html",
-    "listen": "https://www.youtube.com/watch?v=5niRyFjX3lM&list=OLAK5uy_k2dCivhSXRN7BwkoBLmyV_d2NxP3ukFuk"
+    "listen": "https://www.youtube.com/watch?v=MQZgjq6pfoM&list=OLAK5uy_lkJJXfwMRFiW2UwTRc100QylpE1CSSyPo"
   },
   {
     "id": "ch7-3",
     "title": "The Anvil",
     "ko": "모루",
     "page": "https://joseon-universe.com/en/songs/ch7-3.html",
-    "listen": "https://www.youtube.com/watch?v=NLAF9_rgldc&list=OLAK5uy_k2dCivhSXRN7BwkoBLmyV_d2NxP3ukFuk"
+    "listen": "https://www.youtube.com/watch?v=aYkIr9kzCIU&list=OLAK5uy_lkJJXfwMRFiW2UwTRc100QylpE1CSSyPo"
   },
   {
     "id": "ch7-4",
     "title": "The Empty Line",
     "ko": "빈 줄",
     "page": "https://joseon-universe.com/en/songs/ch7-4.html",
-    "listen": "https://www.youtube.com/watch?v=s3cCtMI-gLg&list=OLAK5uy_k2dCivhSXRN7BwkoBLmyV_d2NxP3ukFuk"
+    "listen": "https://www.youtube.com/watch?v=0zak6_wt6Rk&list=OLAK5uy_lkJJXfwMRFiW2UwTRc100QylpE1CSSyPo"
   },
   {
     "id": "ch8-1",
